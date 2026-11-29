@@ -29,3 +29,7 @@ XDG_DATA_HOME="$(mktemp -d)" godot --path . --script res://tests/interface_test.
 ```
 
 O teste gráfico pode registrar capturas em um diretório já existente indicado pela variável `MERIDIANOS_CAPTURAS`.
+
+## Distribuição
+
+A exportação Linux x86_64 foi aberta com os recursos incorporados. O instalador e o executável passaram a verificação SHA-256 do pacote. Em um perfil isolado, foram verificadas instalação, criação dos atalhos, execução do binário instalado e desinstalação com preservação de um arquivo de partida. No perfil real do Linux Mint, o ícone e os dois atalhos foram instalados e a janela do jogo abriu pelo atalho da área de trabalho.
