@@ -126,18 +126,17 @@ func show_home() -> void:
 	widgets.paragraph(page, rect(59, 343, 450, 80),
 		"Reforce suas fronteiras, lance os dados e dispute o controle de seis continentes.", 21)
 	widgets.line(page, Vector2(60, 424), 457)
-	widgets.button(page, rect(60, 450, 457, 57), "Nova partida", func(): setup_view.open(false), "primary", 21)
+	widgets.button(page, rect(60, 450, 457, 57), "Nova partida", setup_view.open, "primary", 21)
 	var resume := widgets.button(page, rect(60, 520, 457, 54), "Continuar partida", func(): dialogs.library(false), "", 19)
-	resume.disabled = Store.list_games().filter(func(item): return item.game.phase != Rules.Phase.FINISHED).is_empty()
-	widgets.button(page, rect(60, 587, 220, 51), "Multiplayer local", func(): setup_view.open(true))
-	widgets.button(page, rect(296, 587, 221, 51), "Tutorial", start_tutorial)
-	widgets.button(page, rect(60, 650, 220, 49), "Estatísticas", func(): dialogs.library(true))
-	widgets.button(page, rect(296, 650, 221, 49), "Configurações", dialogs.preferences)
-	widgets.button(page, rect(60, 711, 220, 46), "Créditos", dialogs.credits)
-	widgets.button(page, rect(296, 711, 221, 46), "Sair", func(): get_tree().quit())
+	resume.disabled = Store.list_games(true).is_empty()
+	widgets.button(page, rect(60, 587, 220, 51), "Tutorial", start_tutorial)
+	widgets.button(page, rect(296, 587, 221, 51), "Estatísticas", func(): dialogs.library(true))
+	widgets.button(page, rect(60, 650, 220, 49), "Configurações", dialogs.preferences)
+	widgets.button(page, rect(296, 650, 221, 49), "Créditos", dialogs.credits)
+	widgets.button(page, rect(60, 711, 457, 46), "Sair", func(): get_tree().quit())
 	widgets.line(page, Vector2(30, 813), 1380)
-	widgets.label(page, rect(31, 825, 520, 34), "1–6 HUMANOS  /  3–6 PARTICIPANTES", 12, P.MUTED, P.MONO)
-	widgets.label(page, rect(1028, 825, 379, 34), "EDIÇÃO LINUX     •     V1.0", 12, P.MUTED, P.MONO, HORIZONTAL_ALIGNMENT_RIGHT)
+	widgets.label(page, rect(31, 825, 520, 34), "1 JOGADOR  /  2–5 ADVERSÁRIOS DE IA", 12, P.MUTED, P.MONO)
+	widgets.label(page, rect(1028, 825, 379, 34), "EDIÇÃO LINUX     •     V%s" % ProjectSettings.get_setting("application/config/version"), 12, P.MUTED, P.MONO, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func make_map(bounds: Rect2, preview: bool) -> void:
 	map = MapView.new()
@@ -168,6 +167,8 @@ func start_game(participants: Array, mode: String, distribution: String, seed_va
 	load_game(instance, true)
 
 func load_game(instance, fresh: bool = false) -> void:
+	if not instance.is_single_player():
+		return
 	game = instance
 	settings.speed = game.animation_speed
 	selected = -1
@@ -177,8 +178,8 @@ func load_game(instance, fresh: bool = false) -> void:
 	show_match()
 	if fresh:
 		autosave()
-	if game.phase != Rules.Phase.FINISHED and not is_ai() and (human_count() > 1 or not game.pending.is_empty()):
-		private_turn()
+	if game.phase == Rules.Phase.ATTACK and not is_ai() and not game.pending.is_empty():
+		dialogs.transfer(game.pending.origin, game.pending.target, true)
 	elif game.mode == "tutorial" and fresh:
 		dialogs.help(true)
 
@@ -271,7 +272,7 @@ func draw_player(parent: Control, y: float, id: int) -> void:
 	widgets.label(parent, rect(65, y + 6, 196, 26), player.name, 16, P.MUTED if eliminated else P.TEXT)
 	var info := "%02d   /   %02d   /   %02d" % [game.territory_count(id), game.army_count(id), player.hand.size()]
 	widgets.label(parent, rect(66, y + 34, 162, 29), "ELIMINADA" if eliminated else info, 11, color.lightened(0.30), P.MONO)
-	var type := "IA" if player.ai else "LOCAL"
+	var type := "IA" if player.ai else "VOCÊ"
 	widgets.label(parent, rect(218, y + 36, 42, 24), str(id + 1) if settings.accessible else type, 10, P.MUTED, P.MONO, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func faction(id: int) -> Color:
@@ -351,9 +352,6 @@ func on_territory(id: int, bulk: bool) -> void:
 func is_ai() -> bool:
 	return game != null and game.phase != Rules.Phase.FINISHED and game.players[game.active].ai
 
-func human_count() -> int:
-	return game.players.filter(func(player): return not player.ai).size()
-
 func advance() -> void:
 	if busy or is_ai():
 		return
@@ -366,7 +364,7 @@ func advance() -> void:
 		selected = -1
 		var gained: bool = game.players[former].hand.size() > hand_size
 		after_action(former)
-		if gained and (game.active == former or human_count() == 1):
+		if gained:
 			notify("Você recebeu uma carta de território.")
 			card_effect("CARTA RECEBIDA")
 
@@ -379,16 +377,6 @@ func after_action(former: int) -> void:
 	if game.phase == Rules.Phase.FINISHED:
 		audio.cue("defeat" if game.players[game.winner].ai else "victory")
 		dialogs.results(game)
-	elif game.active != former and not is_ai() and human_count() > 1:
-		private_turn()
-
-func private_turn() -> void:
-	var sheet := modal("Passe o comando", Vector2(580, 270), false)
-	widgets.paragraph(sheet, rect(25, 89, 530, 75), "É a vez de %s. Entregue o controle antes de abrir o objetivo ou as cartas." % game.players[game.active].name, 19)
-	widgets.button(sheet, rect(315, 193, 235, 52), "Assumir o comando", func():
-		close_overlay()
-		if not game.pending.is_empty():
-			dialogs.transfer(game.pending.origin, game.pending.target, true), "primary")
 
 func _process(delta: float) -> void:
 	if note_clock > 0:

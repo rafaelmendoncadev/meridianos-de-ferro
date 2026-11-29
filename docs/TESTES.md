@@ -12,11 +12,11 @@
 | Motor | Missões de região, domínio, guarnição, eliminação, regra alternativa e vitória automática |
 | Motor | Substituição de salvamentos, retomada durante ocupação e estados dos dois geradores |
 | Motor | Partidas completas entre IAs de níveis fácil, normal e difícil, com objetivos e conquista mundial |
-| Interface | Menu, opções de campanha, início local, troca privada de jogador, zoom e cliques nos polígonos |
+| Interface | Menu individual, quantidade de adversários de IA, zoom e cliques nos polígonos |
 | Interface | Fortificação, combate automático, ocupação, remanejamento, compra, troca de cartas e passagem pela IA |
-| Interface | Salvamento manual, abertura de jogo salvo e relatório de evolução |
+| Interface | Salvamento manual, retomada individual inclusive durante ocupações e preservação de campanhas antigas no histórico |
 
-Na execução registrada, a suíte do motor passou **33.957 verificações** com **12 campanhas completas** e **16.247 decisões de IA**. As configurações testadas incluíram mesas com três, quatro, cinco e seis facções. A suíte gráfica passou **56 verificações**, acionando os controles da partida em uma janela real.
+Na execução registrada, a suíte do motor passou **33.957 verificações** com **12 campanhas completas** e **16.247 decisões de IA**. As configurações testadas incluíram mesas com três, quatro, cinco e seis facções. A suíte gráfica passou **60 verificações**, acionando os controles da partida em uma janela real.
 
 ## Reproduzir
 

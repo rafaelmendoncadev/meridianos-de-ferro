@@ -2,7 +2,7 @@
 
 ## Preparar uma campanha
 
-**Nova partida** abre uma mesa personalizável para três a seis facções. Escolha nomes, cores, avatares e controles humanos ou por IA. As IAs têm três níveis. **Multiplayer local** começa com uma mesa de jogadores humanos e aceita adversários virtuais. Entre turnos humanos, passe o controle antes de confirmar a tela de troca de comando. **Tutorial** abre uma campanha guiada com uma fronteira preparada para praticar combate, ocupação, compra e troca de cartas.
+**Nova partida** abre uma campanha individual para você e dois a cinco adversários de IA. Escolha o nome, a cor e o avatar de cada facção e o nível de dificuldade de cada adversário. **Tutorial** abre uma campanha guiada com uma fronteira preparada para praticar combate, ocupação, compra e troca de cartas.
 
 A distribuição **dispersa** embaralha o atlas. A distribuição **por regiões** reúne territórios iniciais de cada facção. Cada território começa com dois exércitos em partidas regulares. A partida pode acabar pela missão secreta da facção ou pelo domínio dos 42 territórios no modo Conquista mundial.
 
@@ -48,3 +48,5 @@ As cartas têm símbolos de âncora, farol e vela. Selecione três cartas com s�
 | Esc | Fechar janela ou pausar |
 
 O salvamento automático registra as ações. Cada campanha tem seu próprio arquivo. Use **Continuar partida** para retomar uma campanha em andamento e **Estatísticas** para abrir relatórios e gráficos de campanhas anteriores.
+
+As campanhas multiplayer de versões anteriores continuam disponíveis para consulta em **Estatísticas**.

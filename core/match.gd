@@ -82,6 +82,9 @@ func setup(participants: Array, condition: String, distribution: String, seed_va
 	record_round()
 	begin_turn()
 
+func is_single_player() -> bool:
+	return players.filter(func(player): return not player.ai).size() == 1
+
 func territory_count(player: int) -> int:
 	return owner.count(player)
 

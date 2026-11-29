@@ -85,7 +85,7 @@ static func validate(data: Dictionary) -> bool:
 			return false
 	return true
 
-static func list_games() -> Array:
+static func list_games(resumable_only: bool = false) -> Array:
 	var result := []
 	var directory := DirAccess.open(DIRECTORY)
 	if not directory:
@@ -95,7 +95,7 @@ static func list_games() -> Array:
 			continue
 		var path := "%s/%s" % [DIRECTORY, file]
 		var game = restore(path)
-		if game:
+		if game and (not resumable_only or (game.phase != Rules.Phase.FINISHED and game.is_single_player())):
 			result.append({"game": game, "modified": FileAccess.get_modified_time(path)})
 	result.sort_custom(func(a, b): return a.modified > b.modified or (a.modified == b.modified and a.game.started > b.game.started))
 	return result

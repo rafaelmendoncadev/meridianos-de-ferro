@@ -1,6 +1,6 @@
 # Meridianos de Ferro
 
-Jogo de estratégia territorial por turnos para Linux. Dispute rotas marítimas e fronteiras em um atlas original de 42 territórios. Jogue contra a IA ou compartilhe o computador com outros comandantes.
+Jogo de estratégia territorial por turnos para Linux. Dispute rotas marítimas e fronteiras em um atlas original de 42 territórios. Comande sua facção contra dois a cinco adversários de IA em uma campanha individual.
 
 ![Tabuleiro de Meridianos de Ferro](docs/tabuleiro.webp)
 

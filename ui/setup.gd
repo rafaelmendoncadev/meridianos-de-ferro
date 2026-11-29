@@ -2,31 +2,29 @@ extends RefCounted
 
 const P := preload("res://ui/palette.gd")
 var app
-var seat_count := 3
-var local := false
+var seat_count := 4
 var mode := 0
 var distribution := 0
 var speed := 1
 var seats: Array = []
 
-func open(is_local: bool) -> void:
-	local = is_local
-	seat_count = 3 if local else 4
+func open() -> void:
+	seat_count = 4
 	mode = 0
 	distribution = 0
 	speed = 1
 	seats.clear()
 	for i in 6:
-		seats.append({"name": P.FACTIONS[i], "ai": i >= (3 if local else 1), "color": i, "avatar": i, "difficulty": 1})
+		seats.append({"name": P.FACTIONS[i], "ai": i != 0, "color": i, "avatar": i, "difficulty": 1})
 	draw()
 
 func draw() -> void:
 	var w = app.widgets
 	var r: Callable = app.rect
 	var sheet: Control = app.modal("Preparar campanha", Vector2(920, 641))
-	w.label(sheet, r.call(24, 83, 872, 30), "Personalize a mesa e escolha como vencer a campanha.", 16, P.MUTED)
+	w.label(sheet, r.call(24, 83, 872, 30), "Comande sua facção contra dois a cinco adversários de IA.", 16, P.MUTED)
 	var fields := [
-		["Participantes", ["3 facções", "4 facções", "5 facções", "6 facções"], seat_count - 3],
+		["Adversários de IA", ["2 adversários", "3 adversários", "4 adversários", "5 adversários"], seat_count - 3],
 		["Condição de vitória", ["Objetivos secretos", "Conquista mundial"], mode],
 		["Distribuição inicial", ["Dispersa", "Por regiões"], distribution],
 		["Animações", ["0,75×", "1×", "1,5×", "2×"], speed],
@@ -45,22 +43,20 @@ func draw() -> void:
 		var seat: Dictionary = seats[i]
 		var name_field: LineEdit = w.input(sheet, r.call(24, y, 249, 37), seat.name)
 		name_field.text_changed.connect(func(value): seat.name = value)
-		var controller: OptionButton = w.choice(sheet, r.call(283, y, 147, 37), ["Humano", "IA"], int(seat.ai))
-		controller.item_selected.connect(func(index):
-			seat.ai = index == 1
-			draw())
+		w.label(sheet, r.call(287, y, 143, 37), "IA" if seat.ai else "Você", 15, P.MUTED if seat.ai else P.TEAL)
 		var color: OptionButton = w.choice(sheet, r.call(440, y, 139, 37), P.COLOR_NAMES, seat.color)
 		color.item_selected.connect(func(index): seat.color = index)
 		var avatar: OptionButton = w.choice(sheet, r.call(589, y, 112, 37), ["Estrela", "Losango", "Vela", "Cruz", "Faixas", "Alvo"], seat.avatar)
 		avatar.item_selected.connect(func(index): seat.avatar = index)
-		var difficulty: OptionButton = w.choice(sheet, r.call(711, y, 184, 37), ["Fácil", "Normal", "Difícil"], seat.difficulty)
-		difficulty.disabled = not seat.ai
-		difficulty.item_selected.connect(func(index): seat.difficulty = index)
+		if seat.ai:
+			var difficulty: OptionButton = w.choice(sheet, r.call(711, y, 184, 37), ["Fácil", "Normal", "Difícil"], seat.difficulty)
+			difficulty.item_selected.connect(func(index): seat.difficulty = index)
+		else:
+			w.label(sheet, r.call(718, y, 175, 37), "—", 15, P.MUTED)
 	w.line(sheet, Vector2(24, 536), 872)
 	var error: Label = w.label(sheet, r.call(24, 548, 590, 64), "", 15, Color("#f3ab92"))
 	w.button(sheet, r.call(649, 552, 245, 58), "Iniciar campanha", func():
 		var participants: Array = seats.slice(0, seat_count).duplicate(true)
-		var humans: int = participants.filter(func(seat): return not seat.ai).size()
 		var colors := {}
 		for seat in participants:
 			seat.name = seat.name.strip_edges()
@@ -70,8 +66,6 @@ func draw() -> void:
 			colors[seat.color] = true
 		if colors.size() != seat_count:
 			error.text = "Escolha uma cor diferente para cada participante."
-		elif humans < (2 if local else 1):
-			error.text = "Escolha pelo menos %d participante(s) humano(s)." % (2 if local else 1)
 		else:
 			app.settings.speed = [0.75, 1.0, 1.5, 2.0][speed]
 			app.start_game(participants, ["missions", "world"][mode], ["dispersa", "regional"][distribution]), "primary", 18)

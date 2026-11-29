@@ -121,9 +121,7 @@ func help(intro: bool) -> void:
 func library(history: bool) -> void:
 	var w = app.widgets
 	var sheet: Control = app.modal("Histórico de campanhas" if history else "Continuar partida", Vector2(768, 620))
-	var items: Array = Store.list_games()
-	if not history:
-		items = items.filter(func(item): return item.game.phase != Rules.Phase.FINISHED)
+	var items: Array = Store.list_games(not history)
 	if items.is_empty():
 		w.paragraph(sheet, rect(24, 105, 720, 62), "As partidas salvas neste computador aparecerão aqui.", 18)
 		return
@@ -141,9 +139,12 @@ func library(history: bool) -> void:
 		var date := Time.get_datetime_dict_from_unix_time(int(item.modified) + Time.get_time_zone_from_system().bias * 60)
 		var formatted := "%02d/%02d/%04d  %02d:%02d" % [date.day, date.month, date.year, date.hour, date.minute]
 		var name: String = saved.players[saved.active].name
+		var status := "Encerrada" if saved.phase == Rules.Phase.FINISHED else "Em curso"
+		if not saved.is_single_player():
+			status = "Histórico de multiplayer local"
 		w.panel(row, rect(0, 0, 698, 69), Color("#142d3a"), P.EDGE)
 		w.label(row, rect(14, 6, 480, 31), "%s  ·  Rodada %d" % [name, saved.round_number], 18)
-		w.label(row, rect(15, 37, 480, 22), formatted + ("  /  Encerrada" if saved.phase == Rules.Phase.FINISHED else "  /  Em curso"), 12, P.MUTED, P.MONO)
+		w.label(row, rect(15, 37, 480, 22), formatted + "  /  " + status, 12, P.MUTED, P.MONO)
 		w.button(row, rect(514, 12, 170, 46), "Ver campanha" if history else "Continuar", func():
 			if history:
 				results(saved)

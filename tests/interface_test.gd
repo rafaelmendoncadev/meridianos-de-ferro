@@ -58,24 +58,44 @@ func capture(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(screenshots.path_join(name + ".png"))
 
+func choose_opponents(count: int) -> void:
+	var options: Array[Node] = app.overlay.find_children("*", "OptionButton", true, false)
+	var selector: OptionButton = options[0]
+	selector.select(count - 2)
+	selector.item_selected.emit(count - 2)
+	await process_frame
+
+func wait_for_player() -> void:
+	var speed: float = app.settings.speed
+	app.settings.speed = 20.0
+	var limit := 300
+	while app.is_ai() and limit > 0:
+		await create_timer(0.04).timeout
+		limit -= 1
+	app.settings.speed = speed
+	expect(not app.is_ai(), "O controle retornou ao único jogador humano")
+
 func run() -> void:
 	app = Main.instantiate()
 	root.add_child(app)
 	await create_timer(0.18).timeout
 	expect(app.view == "home", "Menu principal")
+	expect(button("Multiplayer local", app.page) == null, "Menu oferece somente jogo individual")
 	await capture("menu")
 	await click("Configurações", app.page)
 	expect(app.overlay != null, "Configurações abertas")
 	await click("Cancelar", app.overlay)
 	await click("Nova partida", app.page)
-	expect(app.setup_view.seat_count == 4 and app.setup_view.seats[1].ai, "Configuração individual")
+	expect(app.setup_view.seat_count == 4 and not app.setup_view.seats[0].ai, "Configuração individual")
+	await choose_opponents(5)
+	var options: Array[Node] = app.overlay.find_children("*", "OptionButton", true, false)
+	expect(app.setup_view.seat_count == 6 and options.size() == 21, "Cinco adversários sem seletor de controle humano")
 	await capture("configuracao")
-	await click("×", app.overlay)
-	await click("Multiplayer local", app.page)
-	expect(app.setup_view.seat_count == 3 and not app.setup_view.seats[1].ai, "Configuração local")
+	await choose_opponents(2)
 	await click("Iniciar campanha", app.overlay)
-	expect(app.view == "match" and app.human_count() == 3 and app.overlay != null, "Passagem privada local")
-	await click("Assumir o comando", app.overlay)
+	expect(app.view == "match" and app.game.players.size() == 3 and app.game.is_single_player(), "Partida com uma pessoa e duas IAs")
+	await wait_for_player()
+	expect(app.overlay == null and app.game.active == 0, "Turno humano sem troca de controle")
 	await click("Objetivo", app.page)
 	expect(app.overlay != null, "Objetivo secreto da facção")
 	await click("Fechar", app.overlay)
@@ -85,8 +105,8 @@ func run() -> void:
 	await click("Iniciar ataque", app.page)
 	await click("Ir para remanejamento", app.page)
 	await click("Encerrar turno", app.page)
-	expect(app.overlay != null and not app.overlay.get_meta("dismiss"), "Passagem privada entre duas pessoas")
-	await click("Assumir o comando", app.overlay)
+	expect(app.is_ai() and app.overlay == null, "Turno passa automaticamente à IA")
+	await wait_for_player()
 	await click("Pausar", app.page)
 	await click("Salvar partida", app.overlay)
 	var slot: String = app.game.slot
@@ -95,11 +115,17 @@ func run() -> void:
 	await click("Voltar ao menu principal", app.overlay)
 	await click("Continuar partida", app.page)
 	await click("Continuar", app.overlay)
-	expect(app.game.slot == slot and app.overlay != null, "Continuar campanha local pelo menu")
+	expect(app.game.slot == slot and app.overlay == null, "Continuar campanha individual pelo menu")
+	var legacy = Store.restore("%s/%s.mdf" % [Store.DIRECTORY, slot])
+	legacy.slot = "1700000000-777"
+	legacy.players[1].ai = false
+	expect(Store.save(legacy) == OK and Store.list_games().size() == 2 and Store.list_games(true).size() == 1, "Salvamento multiplayer anterior preservado no histórico")
+	app.load_game(legacy)
+	expect(app.game.slot == slot, "Salvamento multiplayer anterior indisponível para continuar")
 	app.show_home()
 	await click("Tutorial", app.page)
 	await click("Começar", app.overlay)
-	expect(app.game.mode == "tutorial" and app.game.atlas.territories.size() == 42, "Campanha de tutorial")
+	expect(app.game.mode == "tutorial" and app.game.is_single_player() and app.game.atlas.territories.size() == 42, "Campanha de tutorial individual")
 	await capture("tabuleiro")
 	var old_zoom: float = app.map.zoom
 	await click("+", app.page)
@@ -121,6 +147,9 @@ func run() -> void:
 	if app.game.pending.is_empty():
 		finish()
 		return
+	var pending = Store.restore("%s/%s.mdf" % [Store.DIRECTORY, app.game.slot])
+	app.load_game(pending)
+	expect(app.overlay != null, "Ocupação pendente reaberta ao continuar")
 	await click("Confirmar transferência", app.overlay)
 	expect(app.game.pending.is_empty() and app.game.armies[1] >= 1, "Ocupação pelo diálogo")
 	await click("Ir para remanejamento", app.page)
@@ -132,11 +161,7 @@ func run() -> void:
 	expect(app.game.moved and app.game.armies[0] == armies_before + 1, "Transferência de tropas pelo mapa")
 	await click("Encerrar turno", app.page)
 	expect(app.game.players[0].hand.size() == 3, "Carta após encerrar o turno")
-	app.settings.speed = 20.0
-	var limit := 250
-	while app.is_ai() and limit > 0:
-		await create_timer(0.04).timeout
-		limit -= 1
+	await wait_for_player()
 	expect(app.game.round_number == 2 and app.game.active == 0, "IA jogou e devolveu o turno")
 	await click("Cartas  3", app.page)
 	var cells: Array[Node] = app.overlay.find_children("*", "Button", true, false).filter(func(item): return item.text == "" and not item.tooltip_text.is_empty())
